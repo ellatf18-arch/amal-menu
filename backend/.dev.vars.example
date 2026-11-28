@@ -1,0 +1,7 @@
+# Copy to `.dev.vars` locally for `npx wrangler dev` / staging tests (NEVER commit `.dev.vars`).
+DATABASE_URL=
+FIREBASE_PROJECT_ID=gen-lang-client-0483539195
+INTERNAL_WORKER_SECRET=
+TELEBIRR_WEBHOOK_SECRET=
+CBE_BIRR_WEBHOOK_SECRET=
+CHAPA_WEBHOOK_SECRET=

@@ -1,0 +1,31 @@
+name = "amal-central-api"
+main = "src/worker.ts"
+compatibility_date = "2025-02-14"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+API_VERSION = "v1"
+AUTHORITY_MODE = "NEON_POSTGRES"
+ALLOWED_ORIGINS = "https://amal.example.com"
+ADMIN_BOOTSTRAP_EMAIL = "eliastofik123@gmail.com"
+RATE_LIMIT_MAX_REQUESTS = "120"
+RATE_LIMIT_WINDOW_SECONDS = "60"
+
+# Secrets MUST be configured via `wrangler secret put` or Cloudflare Dashboard — never in wrangler.toml:
+# - DATABASE_URL (Neon PostgreSQL pooled connection string)
+# - FIREBASE_PROJECT_ID (Firebase project ID used as JWT audience/issuer)
+# - INTERNAL_WORKER_SECRET (HMAC-SHA256 service-to-service verification secret)
+# - TELEBIRR_WEBHOOK_SECRET (Telebirr gateway webhook HMAC-SHA256 signing secret)
+# - CBE_BIRR_WEBHOOK_SECRET (CBE Birr gateway webhook HMAC-SHA256 signing secret)
+# - CHAPA_WEBHOOK_SECRET (Chapa gateway webhook HMAC-SHA256 signing secret)
+
+[env.staging]
+name = "amal-central-api-staging"
+
+[env.staging.vars]
+API_VERSION = "v1"
+AUTHORITY_MODE = "NEON_POSTGRES"
+ALLOWED_ORIGINS = "https://staging.amal.example.com,https://amal.example.com"
+ADMIN_BOOTSTRAP_EMAIL = "eliastofik123@gmail.com"
+RATE_LIMIT_MAX_REQUESTS = "120"
+RATE_LIMIT_WINDOW_SECONDS = "60"

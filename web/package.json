@@ -1,0 +1,16 @@
+{
+  "name": "amal-web-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AMAL Multi-Tenant SaaS Responsive Web Platform",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1",
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,266 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Unified AMAL multi-tenant identity, role, language, and account status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "activeRole": { "type": "string", "enum": ["PLATFORM_SUPER_ADMIN", "PLATFORM_ADMIN", "CORPORATE_OWNER", "GENERAL_MANAGER", "BUSINESS_OWNER", "HOTEL_OWNER", "HOTEL_MANAGER", "RECEPTIONIST", "RESTAURANT_OWNER", "RESTAURANT_MANAGER", "CAFE_OWNER", "BRANCH_MANAGER", "MERCHANT", "EMPLOYEE", "CASHIER", "KITCHEN_STAFF", "DELIVERY_MANAGER", "DELIVERY_AGENT", "FINANCE_OFFICER", "MARKETING_MANAGER", "SUPPORT_AGENT", "CUSTOMER"] },
+        "languageCode": { "type": "string" },
+        "currencyCode": { "type": "string" },
+        "accountStatus": { "type": "string" },
+        "activeBusinessId": { "type": "string" },
+        "loyaltyPoints": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "activeRole", "languageCode", "currencyCode", "accountStatus", "createdAt", "updatedAt"]
+    },
+    "Business": {
+      "title": "Business",
+      "description": "Multi-tenant business entity across hospitality, F&B, retail, and services.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "branchCount": { "type": "integer" },
+        "subscriptionTier": { "type": "string" },
+        "approvalStatus": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "storefrontTheme": { "type": "string" },
+        "storefrontHeadline": { "type": "string" },
+        "openingHours": { "type": "string" },
+        "orderingEnabled": { "type": "boolean" },
+        "bookingEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "branchCount", "subscriptionTier", "approvalStatus", "address", "phone", "latitude", "longitude", "createdAt", "updatedAt"]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "Physical branch location belonging to a business.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "businessId": { "type": "string" },
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessId", "name", "address", "latitude", "longitude", "active", "createdAt", "updatedAt"]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Product, hotel room, or service item with inventory and SKU.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "itemType": { "type": "string" },
+        "categoryName": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "priceEtb": { "type": "number" },
+        "sku": { "type": "string" },
+        "stockQty": { "type": "integer" },
+        "lowStockThreshold": { "type": "integer" },
+        "variantsText": { "type": "string" },
+        "addonsText": { "type": "string" },
+        "available": { "type": "boolean" },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessId", "itemType", "categoryName", "name", "priceEtb", "sku", "stockQty", "lowStockThreshold", "available", "approved", "createdAt", "updatedAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Unified order, hotel reservation, or service booking with payment reference.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "orderType": { "type": "string" },
+        "customerName": { "type": "string" },
+        "tableOrRoomRef": { "type": "string" },
+        "itemsSummary": { "type": "string" },
+        "totalEtb": { "type": "number" },
+        "status": { "type": "string" },
+        "paymentMethod": { "type": "string", "enum": ["TELEBIRR", "CBE_BIRR", "CHAPA", "BANK_TRANSFER", "CASH"] },
+        "paymentStatus": { "type": "string", "enum": ["UNPAID", "PENDING_VERIFICATION", "RECORDED", "REFUNDED"] },
+        "txReference": { "type": "string" },
+        "deliveryAgentName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessId", "orderType", "customerName", "itemsSummary", "totalEtb", "status", "paymentMethod", "paymentStatus", "createdAt", "updatedAt"]
+    },
+    "QrCodeRecord": {
+      "title": "QrCodeRecord",
+      "description": "Trackable QR destination for tables, rooms, menus, and storefronts.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "businessId": { "type": "string" },
+        "targetType": { "type": "string" },
+        "label": { "type": "string" },
+        "destinationUri": { "type": "string" },
+        "scanCount": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessId", "targetType", "label", "destinationUri", "scanCount", "active", "createdAt", "updatedAt"]
+    },
+    "MarketingCampaign": {
+      "title": "MarketingCampaign",
+      "description": "Discount codes, loyalty incentives, and promotional campaigns.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "businessId": { "type": "string" },
+        "title": { "type": "string" },
+        "promoCode": { "type": "string" },
+        "discountPercent": { "type": "integer" },
+        "loyaltyPointsBonus": { "type": "integer" },
+        "channel": { "type": "string" },
+        "status": { "type": "string" },
+        "redemptionsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessId", "title", "promoCode", "discountPercent", "loyaltyPointsBonus", "channel", "status", "redemptionsCount", "createdAt", "updatedAt"]
+    },
+    "EmployeeRecord": {
+      "title": "EmployeeRecord",
+      "description": "Branch staff member and assigned operational role.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "role": { "type": "string" },
+        "phone": { "type": "string" },
+        "shiftStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessId", "fullName", "role", "phone", "shiftStatus", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer or merchant support ticket.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "businessId": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "priority": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessId", "subject", "message", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable operational and security audit log entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "actorUid", "actorRole", "action", "targetType", "targetId", "details", "createdAt"]
+    },
+    "PublicMarketplaceListing": {
+      "title": "PublicMarketplaceListing",
+      "description": "Publicly discoverable approved item or storefront listing across Jimma.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "businessId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "category": { "type": "string" },
+        "itemType": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "priceEtb": { "type": "number" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "city": { "type": "string" },
+        "available": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessId", "businessName", "category", "itemType", "title", "priceEtb", "latitude", "longitude", "city", "available", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile"
+    },
+    "/users/{userId}/businesses/{businessId}": {
+      "schema": { "$ref": "#/entities/Business" },
+      "description": "Businesses owned by the authenticated tenant"
+    },
+    "/users/{userId}/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/Branch" },
+      "description": "Branches belonging to tenant businesses"
+    },
+    "/users/{userId}/catalog_items/{itemId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "Tenant products, services, and hotel rooms"
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Tenant orders, bookings, and payment references"
+    },
+    "/users/{userId}/qr_codes/{qrId}": {
+      "schema": { "$ref": "#/entities/QrCodeRecord" },
+      "description": "Tenant QR code destinations"
+    },
+    "/users/{userId}/marketing_campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/MarketingCampaign" },
+      "description": "Tenant marketing campaigns and coupons"
+    },
+    "/users/{userId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/EmployeeRecord" },
+      "description": "Tenant staff and role roster"
+    },
+    "/users/{userId}/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Tenant support requests"
+    },
+    "/users/{userId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only security and operational audit trail"
+    },
+    "/public_marketplace/{listingId}": {
+      "schema": { "$ref": "#/entities/PublicMarketplaceListing" },
+      "description": "Publicly discoverable listings for customers"
+    }
+  }
+}

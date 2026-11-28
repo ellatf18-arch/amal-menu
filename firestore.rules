@@ -1,0 +1,491 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        ('email' in request.auth.token && request.auth.token.email == 'eliastofik123@gmail.com' && 'email_verified' in request.auth.token && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isAllowedSelfRole(role) {
+      return role in [
+        'CUSTOMER',
+        'CORPORATE_OWNER',
+        'GENERAL_MANAGER',
+        'BUSINESS_OWNER',
+        'HOTEL_OWNER',
+        'HOTEL_MANAGER',
+        'RESTAURANT_OWNER',
+        'RESTAURANT_MANAGER',
+        'CAFE_OWNER',
+        'BRANCH_MANAGER',
+        'MERCHANT',
+        'EMPLOYEE',
+        'CASHIER',
+        'KITCHEN_STAFF',
+        'RECEPTIONIST',
+        'DELIVERY_MANAGER',
+        'DELIVERY_AGENT',
+        'FINANCE_OFFICER',
+        'MARKETING_MANAGER',
+        'SUPPORT_AGENT'
+      ];
+    }
+
+    function isValidRole(role) {
+      return isAllowedSelfRole(role) || role in ['PLATFORM_ADMIN', 'PLATFORM_SUPER_ADMIN'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 120)) &&
+             data.activeRole is string && isValidRole(data.activeRole) &&
+             data.languageCode in ['EN', 'AM', 'OM'] &&
+             data.currencyCode in ['ETB', 'USD', 'EUR'] &&
+             data.accountStatus in ['ACTIVE', 'SUSPENDED'] &&
+             (!('activeBusinessId' in data) || data.activeBusinessId == null || (data.activeBusinessId is string && data.activeBusinessId.size() <= 128)) &&
+             (!('loyaltyPoints' in data) || (data.loyaltyPoints is int && data.loyaltyPoints >= 0 && data.loyaltyPoints <= 10000000));
+    }
+
+    function isValidBusiness(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+             data.category in ['HOTEL', 'RESTAURANT', 'CAFE', 'BAKERY', 'JUICE', 'FAST_FOOD', 'RETAIL', 'GROCERY', 'SERVICE'] &&
+             data.branchCount is int && data.branchCount >= 1 && data.branchCount <= 500 &&
+             data.subscriptionTier in ['STANDARD', 'PREMIUM', 'PREMIUM_PLUS'] &&
+             data.approvalStatus in ['PENDING', 'APPROVED', 'SUSPENDED'] &&
+             data.address is string && data.address.size() >= 2 && data.address.size() <= 240 &&
+             data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 40 &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             (!('storefrontTheme' in data) || data.storefrontTheme == null || (data.storefrontTheme is string && data.storefrontTheme.size() <= 60)) &&
+             (!('storefrontHeadline' in data) || data.storefrontHeadline == null || (data.storefrontHeadline is string && data.storefrontHeadline.size() <= 200)) &&
+             (!('openingHours' in data) || data.openingHours == null || (data.openingHours is string && data.openingHours.size() <= 120)) &&
+             (!('orderingEnabled' in data) || data.orderingEnabled is bool) &&
+             (!('bookingEnabled' in data) || data.bookingEnabled is bool);
+    }
+
+    function isValidBranch(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.businessId is string && data.businessId.size() >= 1 && data.businessId.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+             data.address is string && data.address.size() >= 2 && data.address.size() <= 240 &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.active is bool;
+    }
+
+    function isValidCatalogItem(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.businessId is string && data.businessId.size() >= 1 && data.businessId.size() <= 128 &&
+             (!('branchId' in data) || data.branchId == null || (data.branchId is string && data.branchId.size() <= 128)) &&
+             data.itemType in ['PRODUCT', 'SERVICE', 'ROOM'] &&
+             data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 80 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+             (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 500)) &&
+             data.priceEtb is number && data.priceEtb >= 0 && data.priceEtb <= 100000000 &&
+             data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64 &&
+             data.stockQty is int && data.stockQty >= 0 && data.stockQty <= 1000000 &&
+             data.lowStockThreshold is int && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 100000 &&
+             (!('variantsText' in data) || data.variantsText == null || (data.variantsText is string && data.variantsText.size() <= 200)) &&
+             (!('addonsText' in data) || data.addonsText == null || (data.addonsText is string && data.addonsText.size() <= 200)) &&
+             data.available is bool &&
+             data.approved is bool;
+    }
+
+    function isValidOrderRecord(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.businessId is string && data.businessId.size() >= 1 && data.businessId.size() <= 128 &&
+             (!('branchId' in data) || data.branchId == null || (data.branchId is string && data.branchId.size() <= 128)) &&
+             data.orderType in ['RESTAURANT', 'HOTEL', 'MARKETPLACE', 'SERVICE'] &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+             (!('tableOrRoomRef' in data) || data.tableOrRoomRef == null || (data.tableOrRoomRef is string && data.tableOrRoomRef.size() <= 80)) &&
+             data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 500 &&
+             data.totalEtb is number && data.totalEtb >= 0 && data.totalEtb <= 100000000 &&
+             data.status in ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'COMPLETED', 'CANCELLED'] &&
+             data.paymentMethod in ['TELEBIRR', 'CBE_BIRR', 'CHAPA', 'BANK_TRANSFER', 'CASH'] &&
+             data.paymentStatus in ['UNPAID', 'PENDING_VERIFICATION', 'RECORDED', 'REFUNDED'] &&
+             (!('txReference' in data) || data.txReference == null || (data.txReference is string && data.txReference.size() <= 120)) &&
+             (!('deliveryAgentName' in data) || data.deliveryAgentName == null || (data.deliveryAgentName is string && data.deliveryAgentName.size() <= 100));
+    }
+
+    function isValidQrCode(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.businessId is string && data.businessId.size() >= 1 && data.businessId.size() <= 128 &&
+             data.targetType in ['TABLE', 'MENU', 'ROOM', 'PRODUCT', 'STOREFRONT', 'BOOKING', 'SERVICE'] &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 100 &&
+             data.destinationUri is string && data.destinationUri.size() >= 4 && data.destinationUri.size() <= 300 &&
+             data.scanCount is int && data.scanCount >= 0 && data.scanCount <= 100000000 &&
+             data.active is bool;
+    }
+
+    function isValidCampaign(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.businessId is string && data.businessId.size() >= 1 && data.businessId.size() <= 128 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.promoCode is string && data.promoCode.size() >= 2 && data.promoCode.size() <= 40 &&
+             data.discountPercent is int && data.discountPercent >= 0 && data.discountPercent <= 100 &&
+             data.loyaltyPointsBonus is int && data.loyaltyPointsBonus >= 0 && data.loyaltyPointsBonus <= 100000 &&
+             data.channel in ['IN_APP', 'WHATSAPP', 'SMS', 'EMAIL'] &&
+             data.status in ['DRAFT', 'ACTIVE', 'PAUSED', 'ENDED'] &&
+             data.redemptionsCount is int && data.redemptionsCount >= 0 && data.redemptionsCount <= 10000000;
+    }
+
+    function isValidEmployee(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.businessId is string && data.businessId.size() >= 1 && data.businessId.size() <= 128 &&
+             (!('branchId' in data) || data.branchId == null || (data.branchId is string && data.branchId.size() <= 128)) &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+             data.role is string && isAllowedSelfRole(data.role) &&
+             data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 40 &&
+             data.shiftStatus in ['ON_SHIFT', 'OFF_SHIFT', 'ON_LEAVE'];
+    }
+
+    function isValidSupportTicket(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.businessId is string && data.businessId.size() >= 1 && data.businessId.size() <= 128 &&
+             data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 140 &&
+             data.message is string && data.message.size() >= 2 && data.message.size() <= 1000 &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
+    }
+
+    function isValidAuditLog(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.actorUid is string && data.actorUid == request.auth.uid &&
+             data.actorRole is string && data.actorRole.size() >= 2 && data.actorRole.size() <= 60 &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 120 &&
+             data.targetType is string && data.targetType.size() >= 2 && data.targetType.size() <= 60 &&
+             data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+             data.details is string && data.details.size() <= 500;
+    }
+
+    function isValidPublicListing(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.businessId is string && data.businessId.size() >= 1 && data.businessId.size() <= 128 &&
+             data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+             data.category in ['HOTEL', 'RESTAURANT', 'CAFE', 'BAKERY', 'JUICE', 'FAST_FOOD', 'RETAIL', 'GROCERY', 'SERVICE'] &&
+             data.itemType in ['PRODUCT', 'SERVICE', 'ROOM'] &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+             (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 500)) &&
+             data.priceEtb is number && data.priceEtb >= 0 && data.priceEtb <= 100000000 &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
+             data.available is bool;
+    }
+
+    match /admins/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'activeRole', 'languageCode', 'currencyCode', 'accountStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'activeRole', 'languageCode', 'currencyCode', 'accountStatus', 'activeBusinessId', 'loyaltyPoints', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (isAllowedSelfRole(incoming().activeRole) || isAdmin()) &&
+                       incoming().accountStatus == 'ACTIVE' &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().accountStatus == existing().accountStatus &&
+                           isAllowedSelfRole(incoming().activeRole) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'activeRole', 'languageCode', 'currencyCode', 'activeBusinessId', 'loyaltyPoints', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /businesses/{businessId} {
+        allow get: if isValidId(businessId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(businessId) &&
+                         isOwner(userId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         (incoming().approvalStatus == 'PENDING' || isAdmin()) &&
+                         incoming().keys().hasAll(['ownerId', 'name', 'category', 'branchCount', 'subscriptionTier', 'approvalStatus', 'address', 'phone', 'latitude', 'longitude', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['ownerId', 'name', 'category', 'branchCount', 'subscriptionTier', 'approvalStatus', 'address', 'phone', 'latitude', 'longitude', 'storefrontTheme', 'storefrontHeadline', 'openingHours', 'orderingEnabled', 'bookingEnabled', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidBusiness(incoming());
+
+        allow update: if isValidId(businessId) &&
+                         isValidBusiness(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           isAdmin() ||
+                           (
+                             isOwner(userId) &&
+                             incoming().approvalStatus == existing().approvalStatus &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'branchCount', 'subscriptionTier', 'address', 'phone', 'latitude', 'longitude', 'storefrontTheme', 'storefrontHeadline', 'openingHours', 'orderingEnabled', 'bookingEnabled', 'updatedAt'])
+                           )
+                         );
+
+        allow delete: if isValidId(businessId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /branches/{branchId} {
+        allow get: if isValidId(branchId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(branchId) &&
+                         isOwner(userId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().keys().hasAll(['ownerId', 'businessId', 'name', 'address', 'latitude', 'longitude', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['ownerId', 'businessId', 'name', 'address', 'latitude', 'longitude', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidBranch(incoming());
+
+        allow update: if isValidId(branchId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         isValidBranch(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'address', 'latitude', 'longitude', 'active', 'updatedAt']);
+
+        allow delete: if isValidId(branchId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /catalog_items/{itemId} {
+        allow get: if isValidId(itemId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(itemId) &&
+                         isOwner(userId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().keys().hasAll(['ownerId', 'businessId', 'itemType', 'categoryName', 'name', 'priceEtb', 'sku', 'stockQty', 'lowStockThreshold', 'available', 'approved', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['ownerId', 'businessId', 'branchId', 'itemType', 'categoryName', 'name', 'description', 'priceEtb', 'sku', 'stockQty', 'lowStockThreshold', 'variantsText', 'addonsText', 'available', 'approved', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidCatalogItem(incoming());
+
+        allow update: if isValidId(itemId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         isValidCatalogItem(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['branchId', 'categoryName', 'name', 'description', 'priceEtb', 'sku', 'stockQty', 'lowStockThreshold', 'variantsText', 'addonsText', 'available', 'approved', 'updatedAt']);
+
+        allow delete: if isValidId(itemId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /orders/{orderId} {
+        allow get: if isValidId(orderId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(orderId) &&
+                         isOwner(userId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         (incoming().paymentStatus in ['UNPAID', 'PENDING_VERIFICATION'] || isAdmin()) &&
+                         incoming().keys().hasAll(['ownerId', 'businessId', 'orderType', 'customerName', 'itemsSummary', 'totalEtb', 'status', 'paymentMethod', 'paymentStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['ownerId', 'businessId', 'branchId', 'orderType', 'customerName', 'tableOrRoomRef', 'itemsSummary', 'totalEtb', 'status', 'paymentMethod', 'paymentStatus', 'txReference', 'deliveryAgentName', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidOrderRecord(incoming());
+
+        allow update: if isValidId(orderId) &&
+                         isValidOrderRecord(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           isAdmin() ||
+                           (
+                             isOwner(userId) &&
+                             !(existing().status in ['COMPLETED', 'CANCELLED']) &&
+                             (incoming().paymentStatus == existing().paymentStatus || incoming().paymentStatus in ['UNPAID', 'PENDING_VERIFICATION']) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'txReference', 'deliveryAgentName', 'updatedAt'])
+                           )
+                         );
+
+        allow delete: if isValidId(orderId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /qr_codes/{qrId} {
+        allow get: if isValidId(qrId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(qrId) &&
+                         isOwner(userId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().keys().hasAll(['ownerId', 'businessId', 'targetType', 'label', 'destinationUri', 'scanCount', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['ownerId', 'businessId', 'targetType', 'label', 'destinationUri', 'scanCount', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidQrCode(incoming());
+
+        allow update: if isValidId(qrId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         isValidQrCode(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'destinationUri', 'scanCount', 'active', 'updatedAt']);
+
+        allow delete: if isValidId(qrId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /marketing_campaigns/{campaignId} {
+        allow get: if isValidId(campaignId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(campaignId) &&
+                         isOwner(userId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().keys().hasAll(['ownerId', 'businessId', 'title', 'promoCode', 'discountPercent', 'loyaltyPointsBonus', 'channel', 'status', 'redemptionsCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['ownerId', 'businessId', 'title', 'promoCode', 'discountPercent', 'loyaltyPointsBonus', 'channel', 'status', 'redemptionsCount', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidCampaign(incoming());
+
+        allow update: if isValidId(campaignId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         isValidCampaign(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'discountPercent', 'loyaltyPointsBonus', 'channel', 'status', 'redemptionsCount', 'updatedAt']);
+
+        allow delete: if isValidId(campaignId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /employees/{employeeId} {
+        allow get: if isValidId(employeeId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(employeeId) &&
+                         isOwner(userId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().keys().hasAll(['ownerId', 'businessId', 'fullName', 'role', 'phone', 'shiftStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['ownerId', 'businessId', 'branchId', 'fullName', 'role', 'phone', 'shiftStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidEmployee(incoming());
+
+        allow update: if isValidId(employeeId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         isValidEmployee(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['branchId', 'fullName', 'role', 'phone', 'shiftStatus', 'updatedAt']);
+
+        allow delete: if isValidId(employeeId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /support_tickets/{ticketId} {
+        allow get: if isValidId(ticketId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(ticketId) &&
+                         isOwner(userId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().keys().hasAll(['ownerId', 'businessId', 'subject', 'message', 'priority', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['ownerId', 'businessId', 'subject', 'message', 'priority', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidSupportTicket(incoming());
+
+        allow update: if isValidId(ticketId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         isValidSupportTicket(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['priority', 'status', 'updatedAt']);
+
+        allow delete: if isValidId(ticketId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /audit_logs/{logId} {
+        allow get: if isValidId(logId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(logId) &&
+                         isOwner(userId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().keys().hasAll(['ownerId', 'actorUid', 'actorRole', 'action', 'targetType', 'targetId', 'details', 'createdAt']) &&
+                         incoming().keys().hasOnly(['ownerId', 'actorUid', 'actorRole', 'action', 'targetType', 'targetId', 'details', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidAuditLog(incoming());
+
+        allow update, delete: if false;
+      }
+    }
+
+    match /public_marketplace/{listingId} {
+      allow get: if isValidId(listingId) && isSignedIn() && (existing().available == true || existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.available == true || resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(listingId) &&
+                       isSignedIn() &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll(['ownerId', 'businessId', 'businessName', 'category', 'itemType', 'title', 'priceEtb', 'latitude', 'longitude', 'city', 'available', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'businessId', 'businessName', 'category', 'itemType', 'title', 'description', 'priceEtb', 'latitude', 'longitude', 'city', 'available', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidPublicListing(incoming());
+
+      allow update: if isValidId(listingId) &&
+                       isSignedIn() &&
+                       (existing().ownerId == request.auth.uid || isAdmin()) &&
+                       isValidPublicListing(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'title', 'description', 'priceEtb', 'latitude', 'longitude', 'city', 'available', 'updatedAt']);
+
+      allow delete: if isValidId(listingId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}

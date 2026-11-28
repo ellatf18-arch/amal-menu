@@ -1,0 +1,22 @@
+{
+  "name": "amal-central-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AMAL Central Multi-Tenant SaaS Backend API (TypeScript + Cloudflare Workers + Neon PostgreSQL)",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "build": "tsc",
+    "dev": "npx wrangler dev",
+    "deploy:dry-run": "npx wrangler deploy --dry-run"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250214.0",
+    "@electric-sql/pglite": "^0.6.0",
+    "typescript": "^5.7.3"
+  }
+}

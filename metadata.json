@@ -1,0 +1,6 @@
+{
+  "name": "AMAL",
+  "description": "AMAL (أمل) — Multi-tenant enterprise business operating system, marketplace, hospitality, payments, QR ordering, and AI insights platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
